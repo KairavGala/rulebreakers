@@ -9,6 +9,8 @@ import type {
   AISearchDiagnostics,
   MatchConfig,
 } from '../ai/index.ts';
+import { evaluateChallengeProgress } from '../challenges/index.ts';
+import type { ChallengeDefinition } from '../challenges/index.ts';
 import {
   applyAction,
   coordKey,
@@ -19,22 +21,36 @@ import {
   validateAction,
 } from '../engine/index.ts';
 import type {
-  ActiveEffect,
   Coord,
   GameAction,
   GameState,
   MoveAction,
   NonCoreArchetype,
   NullifyRuleAction,
-  PlayerId,
   PortalRuleAction,
   RuleAction,
   RuleCardId,
   ShiftRuleAction,
   SwapRuleAction,
 } from '../engine/index.ts';
+import {
+  clearActiveMatch,
+  markChallengeCompleted,
+  saveActiveMatch,
+  saveCompletedMatchToHistory,
+} from '../persistence/index.ts';
+import type { LoadedActiveMatch } from '../persistence/index.ts';
+import {
+  buildEntriesForTransition,
+  formatCoordLabel,
+  reconstructLogFromHistory,
+} from '../utils/actionFormatter.ts';
+import type { ActionLogEntry } from '../utils/actionFormatter.ts';
 import { playSoundCue } from '../utils/sound.ts';
 import type { Settings } from './useSettings.ts';
+
+export { formatCoordLabel };
+export type { ActionLogEntry };
 
 export type RuleTargetingState =
   | { readonly cardId: 'swap'; readonly pieceAId: string | null; readonly pieceBId: string | null }
@@ -46,69 +62,16 @@ export type RuleTargetingState =
       readonly newArchetype: NonCoreArchetype | null;
     };
 
-export interface ActionLogEntry {
-  readonly id: number;
-  readonly turnNumber: number;
-  readonly player: PlayerId | 'SYSTEM';
-  readonly summary: string;
-  readonly details: readonly string[];
-  readonly kind: 'rule' | 'move' | 'end';
-}
-
-export function formatCoordLabel(coord: Coord): string {
-  const colLetter = String.fromCharCode(65 + coord.col);
-  const rowNum = 7 - coord.row;
-  return `${colLetter}${rowNum} (${coord.row},${coord.col})`;
-}
-
-function formatArchetypeName(arch: string): string {
-  return arch.charAt(0).toUpperCase() + arch.slice(1);
-}
-
-function formatPieceLabel(state: GameState, pieceId: string): string {
-  const piece = state.pieces[pieceId];
-  if (!piece) {
-    return pieceId;
-  }
-  return `${piece.owner.toUpperCase()} ${formatArchetypeName(piece.baseArchetype)}`;
-}
-
-function formatEffectExpiration(effect: ActiveEffect): string {
-  switch (effect.cardId) {
-    case 'swap':
-      return `Swap (${effect.pieceAId} ↔ ${effect.pieceBId})`;
-    case 'shift':
-      return `Shift (${effect.pieceId} → ${formatArchetypeName(effect.newArchetype)})`;
-    case 'portal':
-      return `Portal (${formatCoordLabel(effect.tileA)} ↔ ${formatCoordLabel(effect.tileB)})`;
-    case 'nullify':
-      return `Nullify (${effect.targetPortalEffectId})`;
-  }
-}
-
-function formatEndReason(state: GameState): string {
-  switch (state.winReason) {
-    case 'CORE_CAPTURE':
-      return `${state.winner?.toUpperCase()} wins by Core Capture`;
-    case 'TURN_LIMIT_DRAW':
-      return 'Draw by 80-completed-turn limit';
-    case 'THREEFOLD_REPETITION':
-      return 'Draw by threefold repetition';
-    case 'NO_LEGAL_MOVES':
-      return 'Draw — active player has no legal moves';
-    default:
-      return 'Match finished';
-  }
-}
-
 export function useGame(
   settings: Settings,
   initialMatchState?: GameState,
   initialMatchConfig: MatchConfig = { mode: 'local' },
   injectedAiClient?: AIClientHandle,
+  isMatchActive: boolean = true,
 ) {
   const [state, setState] = useState<GameState>(() => initialMatchState ?? createInitialState());
   const [matchConfig, setMatchConfig] = useState<MatchConfig>(initialMatchConfig);
+  const [activeChallenge, setActiveChallenge] = useState<ChallengeDefinition | null>(null);
   const [selectedPieceId, setSelectedPieceId] = useState<string | null>(null);
   const [targeting, setTargeting] = useState<RuleTargetingState | null>(null);
   const [actionLog, setActionLog] = useState<readonly ActionLogEntry[]>([]);
@@ -137,7 +100,15 @@ export function useGame(
     };
   }, [injectedAiClient]);
 
-  const humanInputLocked = isComputerTurn(state, matchConfig) || isAiThinking;
+  const challengeProgress = useMemo(
+    () => (activeChallenge ? evaluateChallengeProgress(activeChallenge, state) : null),
+    [activeChallenge, state],
+  );
+
+  const humanInputLocked =
+    isComputerTurn(state, matchConfig) ||
+    isAiThinking ||
+    (challengeProgress !== null && challengeProgress.status !== 'IN_PROGRESS');
 
   const legal = useMemo(() => getAllLegalActions(state), [state]);
 
@@ -319,9 +290,6 @@ export function useGame(
         return false;
       }
 
-      const preEffectsMap = new Map<string, ActiveEffect>(
-        state.activeEffects.map((e) => [e.id, e]),
-      );
       const preMovingOrigin =
         action.type === 'MOVE' ? state.pieces[action.pieceId]?.position ?? null : null;
 
@@ -333,55 +301,20 @@ export function useGame(
       lastDispatchedHistoryLenRef.current = state.actionHistory.length;
 
       const nextState = result.state;
-      const details: string[] = [];
-      let summary = '';
-      let kind: ActionLogEntry['kind'] = 'move';
+      const newEntries = buildEntriesForTransition(
+        state,
+        action,
+        nextState,
+        result.meta,
+        state.actionHistory.length + 1,
+      );
 
       if (action.type === 'PLAY_RULE') {
-        kind = 'rule';
-        switch (action.cardId) {
-          case 'swap':
-            summary = `${state.activePlayer.toUpperCase()} played Swap: ${formatPieceLabel(state, action.pieceAId)} ⇄ ${formatPieceLabel(state, action.pieceBId)}`;
-            break;
-          case 'portal':
-            summary = `${state.activePlayer.toUpperCase()} opened Portal: ${formatCoordLabel(action.tileA)} ↔ ${formatCoordLabel(action.tileB)}`;
-            break;
-          case 'nullify':
-            summary = `${state.activePlayer.toUpperCase()} cast Nullify at ${formatCoordLabel(action.targetTile)}`;
-            break;
-          case 'shift':
-            summary = `${state.activePlayer.toUpperCase()} cast Shift: ${formatPieceLabel(state, action.pieceId)} → ${formatArchetypeName(action.newArchetype)}`;
-            break;
-        }
         playSoundCue('rule', settings);
       } else {
-        const pieceLabel = formatPieceLabel(state, action.pieceId);
-        const fromStr = preMovingOrigin ? formatCoordLabel(preMovingOrigin) : '?';
-        const toStr = formatCoordLabel(action.to);
-        summary = `${state.activePlayer.toUpperCase()} moved ${pieceLabel}: ${fromStr} → ${toStr}`;
-
-        if (result.meta.capturedPieceId) {
-          details.push(`Captured ${formatPieceLabel(state, result.meta.capturedPieceId)}`);
-        }
-        if (result.meta.portalUsed && result.meta.landedAt) {
-          details.push(`Portal warp → ${formatCoordLabel(result.meta.landedAt)}`);
-        }
-        for (const expiredId of result.meta.expiredEffectIds) {
-          const expired = preEffectsMap.get(expiredId);
-          if (expired) {
-            details.push(`Expired: ${formatEffectExpiration(expired)}`);
-          }
-        }
-        if (nextState.status === 'IN_PROGRESS') {
-          details.push(
-            `Turn ${nextState.turnNumber} (${nextState.activePlayer.toUpperCase()} to act)`,
-          );
-        }
-
         if (preMovingOrigin && result.meta.landedAt) {
           setLastMoveCoords({ from: preMovingOrigin, to: result.meta.landedAt });
         }
-
         if (nextState.status === 'FINISHED') {
           playSoundCue('end', settings);
         } else if (result.meta.portalUsed) {
@@ -393,26 +326,21 @@ export function useGame(
         }
       }
 
-      const newEntries: ActionLogEntry[] = [
-        {
-          id: state.actionHistory.length + 1,
-          turnNumber: state.turnNumber,
-          player: state.activePlayer,
-          summary,
-          details,
-          kind,
-        },
-      ];
-
-      if (nextState.status === 'FINISHED') {
-        newEntries.push({
-          id: state.actionHistory.length + 2,
-          turnNumber: nextState.turnNumber,
-          player: 'SYSTEM',
-          summary: formatEndReason(nextState),
-          details: [`Completed turns: ${nextState.completedTurns}`],
-          kind: 'end',
-        });
+      if (activeChallenge) {
+        const nextChallengeProgress = evaluateChallengeProgress(activeChallenge, nextState);
+        if (nextChallengeProgress.status === 'WON') {
+          markChallengeCompleted(activeChallenge.id, nextChallengeProgress.playerTurnsUsed);
+          if (action.type === 'PLAY_RULE') {
+            playSoundCue('end', settings);
+          }
+        } else if (nextChallengeProgress.status === 'LOST') {
+          playSoundCue('end', settings);
+        }
+      } else if (nextState.status === 'IN_PROGRESS') {
+        saveActiveMatch(nextState, matchConfig);
+      } else {
+        clearActiveMatch();
+        saveCompletedMatchToHistory(nextState, matchConfig);
       }
 
       setState(nextState);
@@ -421,7 +349,7 @@ export function useGame(
       setTargeting(null);
       return true;
     },
-    [state, settings],
+    [state, settings, activeChallenge, matchConfig],
   );
 
   const startNewMatch = useCallback(
@@ -431,9 +359,11 @@ export function useGame(
       lastDispatchedHistoryLenRef.current = null;
       setIsAiThinking(false);
       setLastAiDiagnostics(null);
+      setActiveChallenge(null);
       if (nextConfig) {
         setMatchConfig(nextConfig);
       }
+      clearActiveMatch();
       setState(customInitialState ?? createInitialState());
       setSelectedPieceId(null);
       setTargeting(null);
@@ -444,6 +374,39 @@ export function useGame(
     [],
   );
 
+  const resumeSavedMatch = useCallback((loaded: LoadedActiveMatch) => {
+    aiEpochRef.current += 1;
+    aiClientRef.current?.cancel();
+    lastDispatchedHistoryLenRef.current = null;
+    setIsAiThinking(false);
+    setLastAiDiagnostics(null);
+    setActiveChallenge(null);
+    setMatchConfig(loaded.matchConfig);
+    const rebuilt = reconstructLogFromHistory(loaded.state.actionHistory);
+    setState(loaded.state);
+    setActionLog(rebuilt.entries);
+    setLastMoveCoords(rebuilt.lastMoveCoords);
+    setSelectedPieceId(null);
+    setTargeting(null);
+    setErrorMessage(null);
+  }, []);
+
+  const startChallenge = useCallback((challenge: ChallengeDefinition) => {
+    aiEpochRef.current += 1;
+    aiClientRef.current?.cancel();
+    lastDispatchedHistoryLenRef.current = null;
+    setIsAiThinking(false);
+    setLastAiDiagnostics(null);
+    setActiveChallenge(challenge);
+    setMatchConfig({ mode: 'vs-ai', difficulty: 'easy' });
+    setState(challenge.createInitialState());
+    setSelectedPieceId(null);
+    setTargeting(null);
+    setActionLog([]);
+    setLastMoveCoords(null);
+    setErrorMessage(null);
+  }, []);
+
   const cancelAiTurn = useCallback(() => {
     aiEpochRef.current += 1;
     aiClientRef.current?.cancel();
@@ -451,7 +414,11 @@ export function useGame(
   }, []);
 
   useEffect(() => {
-    if (!isComputerTurn(state, matchConfig)) {
+    if (!isMatchActive || !isComputerTurn(state, matchConfig)) {
+      setIsAiThinking(false);
+      return;
+    }
+    if (challengeProgress && challengeProgress.status !== 'IN_PROGRESS') {
       setIsAiThinking(false);
       return;
     }
@@ -494,7 +461,7 @@ export function useGame(
       cancelled = true;
       client.cancel();
     };
-  }, [state, matchConfig, dispatchEngineAction]);
+  }, [state, matchConfig, challengeProgress, dispatchEngineAction, isMatchActive]);
 
   const beginRuleTargeting = useCallback(
     (cardId: RuleCardId) => {
@@ -641,6 +608,8 @@ export function useGame(
   return {
     state,
     matchConfig,
+    activeChallenge,
+    challengeProgress,
     isAiThinking,
     humanInputLocked,
     lastAiDiagnostics,
@@ -653,6 +622,8 @@ export function useGame(
     lastMoveCoords,
     errorMessage,
     startNewMatch,
+    resumeSavedMatch,
+    startChallenge,
     cancelAiTurn,
     beginRuleTargeting,
     cancelRuleTargeting,

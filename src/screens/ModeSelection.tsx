@@ -1,14 +1,18 @@
 import type { AIDifficulty } from '../ai/index.ts';
 
 interface ModeSelectionProps {
+  readonly hasSavedMatch?: boolean;
   readonly onSelectLocalTwoPlayer: () => void;
   readonly onSelectVsComputer: (difficulty: AIDifficulty) => void;
+  readonly onSelectChallenges: () => void;
   readonly onBack: () => void;
 }
 
 export function ModeSelection({
+  hasSavedMatch = false,
   onSelectLocalTwoPlayer,
   onSelectVsComputer,
+  onSelectChallenges,
   onBack,
 }: ModeSelectionProps) {
   return (
@@ -72,19 +76,29 @@ export function ModeSelection({
 
           <button
             type="button"
-            className="mode-option mode-option--disabled"
-            disabled
-            aria-disabled="true"
+            className="mode-option mode-option--active"
+            onClick={onSelectChallenges}
           >
             <div>
               <strong>Challenges</strong>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Curated puzzle scenarios and tactical studies.
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                Curated puzzle scenarios and tactical studies against Easy AI.
               </div>
             </div>
-            <span className="mode-badge">Coming Soon</span>
+            <span
+              className="mode-badge"
+              style={{ color: 'var(--p2-accent)', borderColor: 'var(--p2-accent)' }}
+            >
+              3 Puzzles
+            </span>
           </button>
         </div>
+
+        {hasSavedMatch && (
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            Note: Starting a new Local or Vs Computer match will ask before replacing your saved match. Challenges do not overwrite your saved match.
+          </div>
+        )}
 
         <button type="button" className="btn" onClick={onBack} style={{ alignSelf: 'flex-start' }}>
           Back

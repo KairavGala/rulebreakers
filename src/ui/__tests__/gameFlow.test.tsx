@@ -63,7 +63,7 @@ describe('Rulebreakers M2 Playable UI Flows', () => {
     const challengesBtn = screen.getByRole('button', { name: /Challenges/i });
     expect(vsEasyBtn.disabled).toBe(false);
     expect(vsNormalBtn.disabled).toBe(false);
-    expect((challengesBtn as HTMLButtonElement).disabled).toBe(true);
+    expect((challengesBtn as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: /Local Two Player/i }));
 

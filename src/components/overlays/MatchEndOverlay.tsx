@@ -6,6 +6,7 @@ interface MatchEndOverlayProps {
   readonly state: GameState;
   readonly onRematch: () => void;
   readonly onReturnToMenu: () => void;
+  readonly onViewReplay?: () => void;
 }
 
 function getReasonDescription(state: GameState): string {
@@ -27,6 +28,7 @@ export function MatchEndOverlay({
   state,
   onRematch,
   onReturnToMenu,
+  onViewReplay,
 }: MatchEndOverlayProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(state.status === 'FINISHED', panelRef);
@@ -81,6 +83,11 @@ export function MatchEndOverlay({
           <button type="button" className="btn" onClick={onReturnToMenu}>
             Return to Menu
           </button>
+          {onViewReplay && (
+            <button type="button" className="btn" onClick={onViewReplay}>
+              View Replay
+            </button>
+          )}
           <button type="button" className="btn btn-primary" onClick={onRematch}>
             Rematch
           </button>
