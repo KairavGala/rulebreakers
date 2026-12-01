@@ -178,8 +178,8 @@ export function RuleCardsPanel({
                       }`}
                       onClick={() => onSelectShiftArchetype(arch)}
                     >
-                      <span style={{ width: 16, height: 16, display: 'inline-flex' }}>
-                        <PieceGlyph archetype={arch} />
+                      <span style={{ width: 20, height: 20, display: 'inline-flex' }}>
+                        <PieceGlyph archetype={arch} tone="maple" />
                       </span>
                       <span style={{ textTransform: 'capitalize' }}>{arch}</span>
                     </button>

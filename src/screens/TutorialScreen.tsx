@@ -11,13 +11,39 @@ interface TutorialScreenProps {
 const ARCHETYPE_INFO: readonly {
   readonly type: PieceArchetype;
   readonly name: string;
+  readonly chessForm: string;
   readonly move: string;
 }[] = [
-  { type: 'core', name: 'Core', move: '1 square in any direction. Cannot be modified.' },
-  { type: 'strider', name: 'Strider', move: '1 or 2 squares orthogonally (no jumping).' },
-  { type: 'lancer', name: 'Lancer', move: 'Any distance diagonally (no jumping).' },
-  { type: 'jumper', name: 'Jumper', move: 'Knight L-jump; leaps over intervening pieces.' },
-  { type: 'guard', name: 'Guard', move: '1 square orthogonally.' },
+  {
+    type: 'core',
+    name: 'Core',
+    chessForm: 'King',
+    move: '1 square in any direction. Cannot be modified.',
+  },
+  {
+    type: 'strider',
+    name: 'Strider',
+    chessForm: 'Twin-Tower Rook',
+    move: '1 or 2 squares orthogonally (no jumping).',
+  },
+  {
+    type: 'lancer',
+    name: 'Lancer',
+    chessForm: 'Bishop',
+    move: 'Any distance diagonally (no jumping).',
+  },
+  {
+    type: 'jumper',
+    name: 'Jumper',
+    chessForm: 'Knight',
+    move: 'Knight L-jump; leaps over intervening pieces.',
+  },
+  {
+    type: 'guard',
+    name: 'Guard',
+    chessForm: 'Sentinel Rook',
+    move: '1 square orthogonally.',
+  },
 ];
 
 const STEPS = [
@@ -95,10 +121,15 @@ export function TutorialScreen({
               {ARCHETYPE_INFO.map((item) => (
                 <div key={item.type} className="effect-pill">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ width: 24, height: 24, color: 'var(--p1-accent)', display: 'inline-flex' }}>
-                      <PieceGlyph archetype={item.type} />
+                    <span style={{ width: 28, height: 28, display: 'inline-flex' }}>
+                      <PieceGlyph archetype={item.type} tone="maple" />
                     </span>
-                    <strong>{item.name}</strong>
+                    <div>
+                      <strong>{item.name}</strong>{' '}
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        ({item.chessForm})
+                      </span>
+                    </div>
                   </div>
                   <span style={{ color: 'var(--text-secondary)', textAlign: 'right' }}>{item.move}</span>
                 </div>

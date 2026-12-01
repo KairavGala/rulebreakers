@@ -64,29 +64,53 @@ export function LandingScreen({
       <section className="surface-card landing-card" aria-label="Rulebreakers Main Menu">
         <svg viewBox="0 0 64 64" className="brand-mark" aria-hidden="true">
           <rect
-            x="8"
-            y="8"
-            width="48"
-            height="48"
-            rx="10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
+            x="6"
+            y="6"
+            width="52"
+            height="52"
+            rx="12"
+            fill="#241911"
+            stroke="#c59b52"
+            strokeWidth="2"
           />
-          <polygon
-            points="32,14 38,26 50,32 38,38 32,50 26,38 14,32 26,26"
+          <rect
+            x="10"
+            y="10"
+            width="44"
+            height="44"
+            rx="8"
             fill="none"
-            stroke="#a78bfa"
-            strokeWidth="2.5"
+            stroke="rgba(223, 184, 111, 0.32)"
+            strokeWidth="1"
+          />
+          {/* Subtle 2x2 chess inlay background */}
+          <rect x="14" y="14" width="18" height="18" fill="rgba(232, 216, 188, 0.08)" />
+          <rect x="32" y="32" width="18" height="18" fill="rgba(232, 216, 188, 0.08)" />
+          {/* Handcrafted King Crest */}
+          <path
+            d="M30 14 H34 V17 H37.5 V20.5 H34 V23.5 H30 V20.5 H26.5 V17 H30 Z"
+            fill="#dfb86f"
+          />
+          <path
+            d="M23 33 C21.5 28 24.5 24.5 32 24.5 C39.5 24.5 42.5 28 41 33 L39.5 42.5 H24.5 Z"
+            fill="#e9d6b2"
+            stroke="#5b3b22"
+            strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <circle cx="32" cy="32" r="5" fill="currentColor" />
+          <path
+            d="M19.5 49 C19.5 45.5 22 44 24.5 43 H39.5 C42 44 44.5 45.5 44.5 49 Z"
+            fill="#c59b52"
+            stroke="#5b3b22"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
         </svg>
 
         <div>
           <h1 className="landing-title">Rulebreakers</h1>
           <p className="landing-tagline">
-            A deterministic 7×7 tactical board game where players spend tokens to rewrite piece
+            A handcrafted 7×7 strategy chess game where players spend brass tokens to rewrite piece
             movement and link space mid-match.
           </p>
         </div>

@@ -1,58 +1,75 @@
 :root {
-  /* Strategy-table dark palette */
-  --bg-canvas: #090b10;
-  --bg-table: #10141f;
-  --bg-surface: #151a28;
-  --bg-elevated: #1c2235;
-  --bg-interactive: #232b42;
+  /* Handcrafted dark walnut & warm lamp tabletop palette */
+  --bg-canvas: #130e0a;
+  --bg-table: #241911;
+  --bg-surface: #1e150f;
+  --bg-elevated: #2a1e16;
+  --bg-interactive: #36271c;
 
-  /* Board tile tones */
-  --tile-light: #1a2133;
-  --tile-dark: #131826;
-  --tile-border: rgba(148, 163, 184, 0.14);
+  /* Walnut & ivory chessboard tones */
+  --tile-light: #e8d8bc;
+  --tile-light-alt: #dfcca9;
+  --tile-dark: #7d5133;
+  --tile-dark-alt: #6e452a;
+  --tile-border: rgba(54, 34, 18, 0.28);
 
-  /* Text hierarchy */
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #a0b0c8;
+  /* Board frame & wood trim */
+  --wood-frame-top: #4b311f;
+  --wood-frame-mid: #322014;
+  --wood-frame-bottom: #21140c;
 
-  /* Borders & dividers */
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.3);
+  /* Ivory & parchment text hierarchy */
+  --text-primary: #f4ead6;
+  --text-secondary: #d5c3a6;
+  --text-muted: #a69276;
 
-  /* Player identities */
-  --p1-accent: #22d3ee;
-  --p1-soft: rgba(34, 211, 238, 0.15);
-  --p1-ring: rgba(34, 211, 238, 0.55);
+  /* Antique brass & warm wood borders */
+  --brass-bright: #dfb86f;
+  --brass-accent: #c59b52;
+  --brass-deep: #8b662f;
+  --brass-soft: rgba(197, 155, 82, 0.16);
 
-  --p2-accent: #a78bfa;
-  --p2-soft: rgba(167, 139, 250, 0.15);
-  --p2-ring: rgba(167, 139, 250, 0.55);
+  --border-subtle: rgba(214, 182, 128, 0.16);
+  --border-strong: rgba(214, 182, 128, 0.34);
 
-  /* Semantic accents */
-  --accent-blue: #38bdf8;
-  --accent-violet: #8b5cf6;
-  --accent-legal: #34d399;
-  --accent-capture: #fb7185;
-  --accent-warn: #fbbf24;
+  /* Player wood identities: P1 Natural Maple vs P2 Dark Walnut */
+  --p1-accent: #e9d6b2;
+  --p1-soft: rgba(233, 214, 178, 0.14);
+  --p1-ring: rgba(233, 214, 178, 0.55);
 
-  /* Typography */
-  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --p2-accent: #c99262;
+  --p2-soft: rgba(201, 146, 98, 0.15);
+  --p2-ring: rgba(201, 146, 98, 0.55);
+
+  /* Tabletop semantic markings (restrained, non-neon) */
+  --accent-blue: #c59b52;
+  --accent-violet: #b68456;
+  --accent-legal: #7ca36b;
+  --accent-capture: #b24842;
+  --accent-warn: #d49b3e;
+
+  /* Typography: classical Staunton serif display + clean readable body */
+  --font-serif: 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Consolas', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Spacing & radii */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
 
-  /* Shadows */
-  --shadow-table: 0 22px 54px rgba(0, 0, 0, 0.65);
-  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --glow-cyan: 0 0 18px rgba(34, 211, 238, 0.25);
-  --glow-violet: 0 0 18px rgba(167, 139, 250, 0.25);
+  /* Realistic tabletop depth shadows */
+  --shadow-table:
+    0 24px 56px rgba(0, 0, 0, 0.72),
+    0 8px 20px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(244, 224, 185, 0.14);
+  --shadow-card:
+    0 10px 26px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(244, 224, 185, 0.07);
+  --shadow-piece: 0 3px 5px rgba(18, 9, 4, 0.48);
 
   /* Motion */
-  --dur-fast: 130ms;
+  --dur-fast: 140ms;
   --dur-med: 220ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -86,10 +103,18 @@ body {
   padding: 0;
   min-height: 100%;
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(circle at 50% 0%, #151c31 0%, var(--bg-canvas) 62%);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(112, 74, 42, 0.26) 0%, transparent 60%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 228, 186, 0.012) 0px,
+      rgba(255, 228, 186, 0.012) 2px,
+      transparent 2px,
+      transparent 16px
+    );
   color: var(--text-primary);
   font-family: var(--font-sans);
-  line-height: 1.45;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -99,9 +124,14 @@ button {
   cursor: pointer;
 }
 
+input[type='checkbox'],
+input[type='range'] {
+  accent-color: var(--brass-accent);
+}
+
 button:focus-visible,
 input:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--p1-accent);
+  outline: 2px solid var(--brass-bright);
   outline-offset: 2px;
 }

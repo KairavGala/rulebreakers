@@ -41,7 +41,7 @@ export function GameHUD({
   const aiLabel =
     matchConfig.mode === 'vs-ai'
       ? `Computer (${matchConfig.difficulty === 'easy' ? 'Easy' : 'Normal'})`
-      : 'Player 2 (Violet)';
+      : 'Player 2 (Walnut)';
 
   const phaseText =
     state.status === 'FINISHED'
@@ -72,7 +72,7 @@ export function GameHUD({
               fontSize: 13,
             }}
           >
-            {player === 'p1' ? 'Player 1 (Cyan)' : aiLabel}
+            {player === 'p1' ? 'Player 1 (Maple)' : aiLabel}
           </strong>
           {isActive && (
             <span

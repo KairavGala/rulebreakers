@@ -39,7 +39,10 @@ export function ModeSelection({
                 Pass-and-play on one table with full rule editing and deterministic validation.
               </div>
             </div>
-            <span className="mode-badge" style={{ color: 'var(--p1-accent)', borderColor: 'var(--p1-accent)' }}>
+            <span
+              className="mode-badge"
+              style={{ color: 'var(--brass-bright)', borderColor: 'var(--brass-accent)' }}
+            >
               Play Now
             </span>
           </button>
@@ -51,7 +54,7 @@ export function ModeSelection({
             <div style={{ flex: '1 1 200px' }}>
               <strong>Versus Computer</strong>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                Play as P1 (Cyan) against a deterministic rule-aware AI playing P2 (Violet).
+                Play as P1 (Maple) against a deterministic rule-aware AI playing P2 (Walnut).
               </div>
             </div>
             <div className="mode-difficulty-group" role="group" aria-label="Computer Difficulty">
@@ -87,7 +90,7 @@ export function ModeSelection({
             </div>
             <span
               className="mode-badge"
-              style={{ color: 'var(--p2-accent)', borderColor: 'var(--p2-accent)' }}
+              style={{ color: 'var(--brass-bright)', borderColor: 'var(--brass-accent)' }}
             >
               3 Puzzles
             </span>

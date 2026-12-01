@@ -265,7 +265,7 @@ export function GameBoard({
                             }
                             aria-hidden="true"
                           >
-                            {portalSuppressed ? 'NULL' : `P${portal.remainingRounds}`}
+                            {portalSuppressed ? 'NULL' : `${portal.remainingRounds}R`}
                           </span>
                         </>
                       )}
